@@ -2,6 +2,27 @@
 
 FinTrack is a Python application for recording expenses, tracking monthly budgets and analyzing spending patterns. It provides a Streamlit web dashboard and a command-line interface backed by a shared MySQL expense database.
 
+## Public portfolio demo
+
+The Community Cloud entrypoint is `demo_app.py`. It uses fictional expenses
+and a fresh, isolated in-memory store for each visitor, including working add,
+edit, delete, filters, charts, monthly budgets and CSV export. It uses the
+existing Python analytics for demo data; the local `app.py` and CLI still
+use MySQL and the original SQL analytics. No cloud database or credentials
+are required for the demo. Changes are temporary and the sidebar reset button
+restores the sample data. Do not enter real personal financial information.
+
+Run the demo locally:
+
+```powershell
+python -m pip install -r requirements.txt
+python -m streamlit run demo_app.py
+```
+
+For Streamlit Community Cloud deployment, select this repository, branch
+`main`, main file path `demo_app.py`, and Python 3.12. No database secrets are
+needed. Use `app.py` only for the private MySQL-backed installation.
+
 ## Features
 
 - Add, view, search, edit the amount of, and delete expenses using unique IDs.
@@ -60,6 +81,7 @@ FinTrack/
 │   ├── analytics.py
 │   ├── budget.py
 │   ├── database.py
+│   ├── demo_store.py
 │   ├── models.py
 │   ├── operations.py
 │   ├── sql_analytics.py
@@ -71,6 +93,8 @@ FinTrack/
 │   ├── test_budget.py
 │   ├── test_cli.py
 │   ├── test_database.py
+│   ├── test_demo_app.py
+│   ├── test_demo_store.py
 │   ├── test_migration.py
 │   ├── test_models.py
 │   ├── test_operations.py
@@ -85,6 +109,7 @@ FinTrack/
 ├── .github/workflows/tests.yml
 ├── .streamlit/config.toml
 ├── app.py
+├── demo_app.py
 ├── main.py
 ├── .env.example
 ├── .gitignore
@@ -177,7 +202,7 @@ MoM growth is unavailable when the previous calendar month is missing or its tot
 For unit and mock tests (no database changes):
 
 ```powershell
-python -m unittest tests.test_utils tests.test_models tests.test_analytics tests.test_operations tests.test_storage tests.test_budget tests.test_migration tests.test_cli -v
+python -m unittest tests.test_utils tests.test_models tests.test_analytics tests.test_operations tests.test_storage tests.test_budget tests.test_migration tests.test_cli tests.test_demo_store tests.test_demo_app -v
 ```
 
 For actual database integration, execute `sql/test_schema.sql` using an administrative connection. It creates a separate test database and grants access to the existing local expense user.
@@ -192,7 +217,7 @@ The integration tests temporarily select the test database and clean up their ge
 python -m unittest discover -s tests -v
 ```
 
-The suite contains 46 tests: 43 unit/mock regression tests and three live MySQL integration tests. GitHub Actions is configured to run the full suite against a disposable MySQL service on Python 3.12 and 3.14. Local integration testing requires the isolated test schema and valid local database credentials. Test status must be confirmed from the actual run; the Streamlit workflows should also be checked manually.
+The suite contains 51 tests: 48 non-database tests (including demo store and Streamlit UI smoke tests) and three live MySQL integration tests. GitHub Actions is configured to run the full suite against a disposable MySQL service on Python 3.12 and 3.14. Local integration testing requires the isolated test schema and valid local database credentials. Test status must be confirmed from the actual run; the Streamlit workflows should also be checked manually.
 
 ## Limitations and future improvements
 

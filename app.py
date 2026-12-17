@@ -1,20 +1,12 @@
 from datetime import date
 from decimal import Decimal
 
-from backend.storage import load_budget, save_budget
 import streamlit as st
 import pandas as pd
 import mysql.connector
 import plotly.express as px
 
 from backend.models import Expense
-
-from backend.database import (
-    insert_expense,
-    load_expenses,
-    update_expense,
-    delete_expense
-)
 
 from backend.utils import (
     validate_amount,
@@ -25,102 +17,47 @@ from backend.utils import (
     is_duplicate
 )
 
-from backend.sql_analytics import (
-    sql_expense_statistics,
-    sql_category_spending,
-    sql_monthly_spending,
-    sql_median_expense,
-    sql_mom_growth
-)
+from backend.demo_store import DemoStore
 
 
-# Page configuration
+def make_local_store():
+    """Use the real MySQL backend only for the original local application."""
+    from types import SimpleNamespace
+    from backend.storage import load_budget, save_budget
+    from backend.database import insert_expense, load_expenses, update_expense, delete_expense
+    from backend.sql_analytics import (
+        sql_expense_statistics, sql_category_spending, sql_monthly_spending,
+        sql_median_expense, sql_mom_growth
+    )
 
-st.set_page_config(
-    page_title="FinTrack",
-    page_icon="💰",
-    layout="wide"
-)
-st.markdown("""
-<style>
-
-    .block-container {
-        max-width: 1450px;
-        padding-top: 2rem;
-        padding-bottom: 3rem;
-    }
-
-    [data-testid="stMetric"] {
-        background-color: #FFFFFF;
-        border: 1px solid #E2E8F0;
-        border-radius: 16px;
-        padding: 20px;
-        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
-    }
-
-    [data-testid="stMetricValue"] {
-        color: #0F172A;
-        font-weight: 700;
-    }
-
-    [data-testid="stSidebar"] {
-        border-right: 1px solid #E2E8F0;
-    }
-
-    [data-testid="stForm"] {
-        background: #FFFFFF;
-        border: 1px solid #E2E8F0;
-        border-radius: 16px;
-        padding: 24px;
-    }
-
-    .stButton > button,
-    .stDownloadButton > button,
-    .stFormSubmitButton > button {
-        border-radius: 10px;
-        font-weight: 600;
-    }
-
-</style>
-""", unsafe_allow_html=True)
-
-# Sidebar navigation
-
-st.sidebar.title("💰 FinTrack")
-
-st.sidebar.divider()
-
-page = st.sidebar.radio(
-    "Navigation",
-    [
-        "Dashboard",
-        "Add Expense",
-        "View Expenses",
-        "Edit Expense",
-        "Delete Expense",
-        "Budget Management",
-        "Advanced Analytics"
-    ]
-)
-
-
-if "notice" in st.session_state:
-    st.success(st.session_state.pop("notice"))
+    return SimpleNamespace(
+        load_expenses=load_expenses,
+        insert_expense=insert_expense,
+        update_expense=update_expense,
+        delete_expense=delete_expense,
+        load_budget=load_budget,
+        save_budget=save_budget,
+        expense_statistics=sql_expense_statistics,
+        category_spending=sql_category_spending,
+        monthly_spending=sql_monthly_spending,
+        median_expense=sql_median_expense,
+        mom_growth=sql_mom_growth
+    )
 
 
 # Dashboard
 
-def dashboard():
+def dashboard(store):
 
     st.title("Financial Overview")
 
     st.caption("All recorded expenses")
 
-    stats = sql_expense_statistics()
+    stats = store.expense_statistics()
 
-    category_data = sql_category_spending()
+    category_data = store.category_spending()
 
-    monthly_data = sql_monthly_spending()
+    monthly_data = store.monthly_spending()
 
     # KPI Cards
 
@@ -264,7 +201,7 @@ def dashboard():
 
     st.subheader("Recent Transactions")
 
-    expenses = load_expenses()
+    expenses = store.load_expenses()
 
     if expenses:
 
@@ -311,7 +248,7 @@ def dashboard():
 
 # Add Expense
 
-def add_expense_page():
+def add_expense_page(store):
 
     st.title("Add Expense")
 
@@ -359,7 +296,7 @@ def add_expense_page():
                 amount
             )
 
-            expenses = load_expenses()
+            expenses = store.load_expenses()
 
             if is_duplicate(expense, expenses):
 
@@ -371,7 +308,7 @@ def add_expense_page():
 
                     return
 
-            insert_expense(expense)
+            store.insert_expense(expense)
 
             st.success("Expense added successfully")
 
@@ -382,11 +319,11 @@ def add_expense_page():
 
 # View and Search Expenses
 
-def view_expenses_page():
+def view_expenses_page(store):
 
     st.title("Expense Transactions")
 
-    expenses = load_expenses()
+    expenses = store.load_expenses()
 
     if not expenses:
 
@@ -597,11 +534,11 @@ def select_expense(expenses):
 
 # Edit Expense
 
-def edit_expense_page():
+def edit_expense_page(store):
 
     st.title("Edit Expense")
 
-    expenses = load_expenses()
+    expenses = store.load_expenses()
 
     if not expenses:
 
@@ -634,7 +571,7 @@ def edit_expense_page():
 
             new_amount = validate_amount(new_amount)
 
-            affected_rows = update_expense(
+            affected_rows = store.update_expense(
                 expense.id,
                 new_amount
             )
@@ -660,11 +597,11 @@ def edit_expense_page():
 
 # Delete Expense
 
-def delete_expense_page():
+def delete_expense_page(store):
 
     st.title("Delete Expense")
 
-    expenses = load_expenses()
+    expenses = store.load_expenses()
 
     if not expenses:
 
@@ -702,7 +639,7 @@ def delete_expense_page():
 
             return
 
-        affected_rows = delete_expense(expense.id)
+        affected_rows = store.delete_expense(expense.id)
 
         if affected_rows == 0:
 
@@ -717,11 +654,11 @@ def delete_expense_page():
             st.rerun()
 # Budget Management
 
-def budget_page():
+def budget_page(store):
 
     st.title("Monthly Budget Management")
 
-    budgets = load_budget()
+    budgets = store.load_budget()
 
     selected_date = st.date_input(
         "Select Budget Month", min_value=date(1000, 1, 1),
@@ -747,7 +684,7 @@ def budget_page():
             amount = validate_amount(budget_amount)
 
             updated_budgets = {**budgets, month: amount}
-            save_budget(updated_budgets)
+            store.save_budget(updated_budgets)
             budgets = updated_budgets
 
             st.success("Monthly budget saved successfully")
@@ -770,7 +707,7 @@ def budget_page():
 
         return
 
-    monthly_spending = sql_monthly_spending()
+    monthly_spending = store.monthly_spending()
 
     budget = budgets[month]
 
@@ -829,11 +766,11 @@ def budget_page():
 
 # Advanced Analytics
 
-def advanced_analytics_page():
+def advanced_analytics_page(store):
 
     st.title("Advanced Expense Analytics")
 
-    stats = sql_expense_statistics()
+    stats = store.expense_statistics()
 
     if stats["total_transactions"] == 0:
 
@@ -841,7 +778,7 @@ def advanced_analytics_page():
 
         return
 
-    median = sql_median_expense()
+    median = store.median_expense()
 
     col1, col2, col3 = st.columns(3)
 
@@ -864,7 +801,7 @@ def advanced_analytics_page():
 
     st.subheader("Month-over-Month Growth")
 
-    results = sql_mom_growth()
+    results = store.mom_growth()
 
     if not results:
 
@@ -899,37 +836,126 @@ def advanced_analytics_page():
         st.info("No valid consecutive-month comparisons")
 
 
-# Application Navigation
+def main(demo=False):
+    # Page configuration
 
-try:
+    st.set_page_config(
+        page_title="FinTrack",
+        page_icon="💰",
+        layout="wide"
+    )
+    st.markdown("""
+    <style>
 
-    if page == "Dashboard":
-        dashboard()
+        .block-container {
+            max-width: 1450px;
+            padding-top: 2rem;
+            padding-bottom: 3rem;
+        }
 
-    elif page == "Add Expense":
-        add_expense_page()
+        [data-testid="stMetric"] {
+            background-color: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+        }
 
-    elif page == "View Expenses":
-        view_expenses_page()
+        [data-testid="stMetricValue"] {
+            color: #0F172A;
+            font-weight: 700;
+        }
 
-    elif page == "Edit Expense":
-        edit_expense_page()
+        [data-testid="stSidebar"] {
+            border-right: 1px solid #E2E8F0;
+        }
 
-    elif page == "Delete Expense":
-        delete_expense_page()
+        [data-testid="stForm"] {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 16px;
+            padding: 24px;
+        }
 
-    elif page == "Budget Management":
-        budget_page()
+        .stButton > button,
+        .stDownloadButton > button,
+        .stFormSubmitButton > button {
+            border-radius: 10px;
+            font-weight: 600;
+        }
 
-    elif page == "Advanced Analytics":
-        advanced_analytics_page()
+    </style>
+    """, unsafe_allow_html=True)
 
-except mysql.connector.Error as e:
+    # Sidebar navigation
 
-    st.error(f"Database operation failed: {e}")
+    st.sidebar.title("💰 FinTrack")
 
-except (ValueError, OSError) as e:
-    st.error(f"Unable to load or process data: {e}")
+    st.sidebar.divider()
+
+    if demo:
+        st.sidebar.caption("Portfolio demo • synthetic data")
+        if "fintrack_demo_store" not in st.session_state:
+            st.session_state["fintrack_demo_store"] = DemoStore()
+        if st.sidebar.button("Reset sample data"):
+            st.session_state["fintrack_demo_store"] = DemoStore()
+            st.session_state.pop("notice", None)
+        store = st.session_state["fintrack_demo_store"]
+        st.info("Sample-data demo. Explore all features using fictional records. "
+                "Changes are temporary and isolated to your session; do not enter private information.")
+    else:
+        store = make_local_store()
 
 
+    page = st.sidebar.radio(
+        "Navigation",
+        [
+            "Dashboard",
+            "Add Expense",
+            "View Expenses",
+            "Edit Expense",
+            "Delete Expense",
+            "Budget Management",
+            "Advanced Analytics"
+        ]
+    )
 
+
+    if "notice" in st.session_state:
+        st.success(st.session_state.pop("notice"))
+
+    # Application Navigation
+
+    try:
+
+        if page == "Dashboard":
+            dashboard(store)
+
+        elif page == "Add Expense":
+            add_expense_page(store)
+
+        elif page == "View Expenses":
+            view_expenses_page(store)
+
+        elif page == "Edit Expense":
+            edit_expense_page(store)
+
+        elif page == "Delete Expense":
+            delete_expense_page(store)
+
+        elif page == "Budget Management":
+            budget_page(store)
+
+        elif page == "Advanced Analytics":
+            advanced_analytics_page(store)
+
+    except mysql.connector.Error as e:
+
+        st.error(f"Database operation failed: {e}")
+
+    except (ValueError, OSError) as e:
+        st.error(f"Unable to load or process data: {e}")
+
+
+if __name__ == "__main__":
+    main()
