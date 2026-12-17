@@ -31,7 +31,7 @@ def sql_total_spending():
 
     result = execute_query(query)
 
-    return float(result[0]["total"])
+    return result[0]["total"]
 
 def sql_category_spending():
 
@@ -47,7 +47,7 @@ def sql_category_spending():
     results = execute_query(query)
 
     return {
-        row["category"]: float(row["total"])
+        row["category"]: row["total"]
         for row in results
     }
 
@@ -65,7 +65,7 @@ def sql_monthly_spending():
     results = execute_query(query)
 
     return {
-        row["month"]: float(row["total"])
+        row["month"]: row["total"]
         for row in results
     }
 def sql_expense_statistics():
@@ -172,8 +172,8 @@ def sql_mom_growth():
                 ) != 1 THEN NULL
 
                 ELSE ROUND(
-                    ((total - previous_total)
-                    / previous_total) * 100, 2
+                    (CAST(total - previous_total AS DECIMAL(38, 16))
+                    * 100 / previous_total), 2
                 )
 
             END AS growth

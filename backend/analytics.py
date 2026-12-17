@@ -1,10 +1,11 @@
 from datetime import datetime
+from decimal import Decimal
 
 
 # Total Spending
 def total_spending(expenses):
 
-    total = 0
+    total = Decimal("0.00")
 
     for expense in expenses:
         total = total + expense.amount
@@ -62,7 +63,7 @@ def expense_statistics(expenses):
     highest = max(expenses, key=lambda x: x.amount)
     lowest = min(expenses, key=lambda x: x.amount)
 
-    total = sum(amounts)
+    total = sum(amounts, Decimal("0.00"))
     count = len(amounts)
     average = total / count
 

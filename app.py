@@ -1,3 +1,6 @@
+from datetime import date
+from decimal import Decimal
+
 from backend.storage import load_budget, save_budget
 import streamlit as st
 import pandas as pd
@@ -18,6 +21,7 @@ from backend.utils import (
     validate_category,
     validate_description,
     validate_date,
+    parse_expense_date,
     is_duplicate
 )
 
@@ -162,6 +166,7 @@ def dashboard():
                 )
 
                 monthly_df = monthly_df.sort_values("Month")
+                monthly_df["Amount"] = monthly_df["Amount"].astype(float)
 
                 fig = px.area(
                     monthly_df,
@@ -210,6 +215,8 @@ def dashboard():
                     list(category_data.items()),
                     columns=["Category", "Amount"]
                 )
+
+                category_df["Amount"] = category_df["Amount"].astype(float)
 
                 fig = px.pie(
                     category_df,
@@ -266,19 +273,15 @@ def dashboard():
             for expense in expenses
         ])
 
-        df["date"] = pd.to_datetime(
-            df["date"],
-            format="%d-%m-%Y"
-        )
+        df["date"] = df["date"].map(parse_expense_date)
 
         df = df.sort_values(
             "date",
             ascending=False
         ).head(5)
 
-        df["date"] = df["date"].dt.strftime(
-            "%d-%m-%Y"
-        )
+        df["date"] = df["date"].map(lambda value: value.strftime("%d-%m-%Y"))
+        df["amount"] = df["amount"].astype(float)
 
         st.dataframe(
             df[[
@@ -314,7 +317,10 @@ def add_expense_page():
 
     with st.form("add_expense_form"):
 
-        date = st.date_input("Expense Date")
+        expense_date = st.date_input(
+            "Expense Date", min_value=date(1000, 1, 1),
+            max_value=date(9999, 12, 31)
+        )
 
         category = st.text_input("Category")
 
@@ -334,8 +340,8 @@ def add_expense_page():
 
         try:
 
-            date = validate_date(
-                date.strftime("%d-%m-%Y")
+            date_text = validate_date(
+                expense_date.strftime("%d-%m-%Y")
             )
 
             category = validate_category(category)
@@ -347,7 +353,7 @@ def add_expense_page():
             amount = validate_amount(amount)
 
             expense = Expense(
-                date,
+                date_text,
                 category,
                 description,
                 amount
@@ -394,10 +400,7 @@ def view_expenses_page():
 
     df = pd.DataFrame(data)
 
-    df["date"] = pd.to_datetime(
-        df["date"],
-        format="%d-%m-%Y"
-    )
+    df["date"] = df["date"].map(parse_expense_date)
 
     st.subheader("Filter Expenses")
 
@@ -411,9 +414,11 @@ def view_expenses_page():
             "Select Date Range",
 
             value=(
-                df["date"].min().date(),
-                df["date"].max().date()
-            )
+                df["date"].min(),
+                df["date"].max()
+            ),
+            min_value=min(df["date"].min(), date.today()),
+            max_value=max(df["date"].max(), date.today())
         )
 
     # Category filter
@@ -472,9 +477,9 @@ def view_expenses_page():
         start_date, end_date = date_range
 
         filtered_df = filtered_df[
-            (filtered_df["date"] >= pd.Timestamp(start_date))
+            (filtered_df["date"] >= start_date)
             &
-            (filtered_df["date"] <= pd.Timestamp(end_date))
+            (filtered_df["date"] <= end_date)
         ]
 
     if categories:
@@ -496,9 +501,9 @@ def view_expenses_page():
         ]
 
     filtered_df = filtered_df[
-        (filtered_df["amount"] >= minimum_amount)
+        (filtered_df["amount"] >= Decimal(str(minimum_amount)))
         &
-        (filtered_df["amount"] <= maximum_amount)
+        (filtered_df["amount"] <= Decimal(str(maximum_amount)))
     ]
 
     # Display filtered KPIs
@@ -526,9 +531,10 @@ def view_expenses_page():
 
     display_df = filtered_df.copy()
 
-    display_df["date"] = display_df["date"].dt.strftime(
-        "%d-%m-%Y"
+    display_df["date"] = display_df["date"].map(
+        lambda value: value.strftime("%d-%m-%Y")
     )
+    display_df["amount"] = display_df["amount"].astype(float)
 
     st.dataframe(
         display_df,
@@ -538,8 +544,9 @@ def view_expenses_page():
     # CSV Export
 
     export_df = display_df.copy()
+    export_df["amount"] = filtered_df["amount"].map(lambda amount: f"{amount:.2f}")
 
-    for column in ["category", "description"]:
+    for column in ["id", "category", "description"]:
 
         export_df[column] = export_df[column].map(
             lambda value: "'" + value
@@ -716,7 +723,10 @@ def budget_page():
 
     budgets = load_budget()
 
-    selected_date = st.date_input("Select Budget Month")
+    selected_date = st.date_input(
+        "Select Budget Month", min_value=date(1000, 1, 1),
+        max_value=date(9999, 12, 31)
+    )
 
     month = selected_date.strftime("%Y-%m")
 
@@ -736,9 +746,9 @@ def budget_page():
 
             amount = validate_amount(budget_amount)
 
-            budgets[month] = amount
-
-            save_budget(budgets)
+            updated_budgets = {**budgets, month: amount}
+            save_budget(updated_budgets)
+            budgets = updated_budgets
 
             st.success("Monthly budget saved successfully")
 
@@ -762,7 +772,7 @@ def budget_page():
 
     monthly_spending = sql_monthly_spending()
 
-    budget = float(budgets[month])
+    budget = budgets[month]
 
     if budget <= 0:
 
@@ -770,7 +780,7 @@ def budget_page():
 
         return
 
-    spent = monthly_spending.get(month, 0)
+    spent = monthly_spending.get(month, Decimal("0.00"))
 
     remaining = budget - spent
 
@@ -798,7 +808,7 @@ def budget_page():
         f"{usage:.2f}%"
     )
 
-    st.progress(min(usage / 100, 1.0))
+    st.progress(float(min(usage / 100, Decimal("1"))))
 
     if spent > budget:
 
@@ -807,6 +817,10 @@ def budget_page():
     elif spent == budget:
 
         st.warning("Budget Fully Utilized")
+
+    elif usage >= 80:
+
+        st.warning("Approaching Budget Limit")
 
     else:
 
@@ -861,6 +875,8 @@ def advanced_analytics_page():
     df = pd.DataFrame(results)
 
     df["growth"] = pd.to_numeric(df["growth"])
+    for column in ["current_spending", "previous_spending"]:
+        df[column] = pd.to_numeric(df[column])
 
     st.dataframe(
         df,
@@ -911,6 +927,9 @@ try:
 except mysql.connector.Error as e:
 
     st.error(f"Database operation failed: {e}")
+
+except (ValueError, OSError) as e:
+    st.error(f"Unable to load or process data: {e}")
 
 
 

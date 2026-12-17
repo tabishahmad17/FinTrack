@@ -1,4 +1,5 @@
-import uuid 
+import uuid
+from backend.utils import validate_amount
 
 
 class Expense:
@@ -8,7 +9,7 @@ class Expense:
         self.date= date
         self.category=category
         self.description=description
-        self.amount=amount
+        self.amount = validate_amount(amount)
 
 
     

@@ -1,17 +1,15 @@
-import uuid
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 
-from backend.storage import save_csv, save_json
 
 
 #amount validation
 def validate_amount(value):
 
     try:
-        amount = Decimal(value)
+        amount = Decimal(str(value))
 
-    except InvalidOperation:
+    except (InvalidOperation, ValueError, TypeError):
         raise ValueError("Enter a valid numeric amount")
 
     if not amount.is_finite() or amount <= 0:
@@ -23,11 +21,13 @@ def validate_amount(value):
     if amount != amount.quantize(Decimal("0.01")):
         raise ValueError("Amount must have maximum two decimal places")
 
-    return float(amount)
+    return amount.quantize(Decimal("0.01"))
 
 #Category validation
 def validate_category(category):
-    category=category.strip().lower()
+    if not isinstance(category, str):
+        raise ValueError("Category must be text")
+    category = category.strip().lower()
     if category == "":
         raise ValueError("Category Cannot be Empty")
     if len(category)> 100 :
@@ -36,42 +36,29 @@ def validate_category(category):
 
 #Description validation
 def validate_description(description):
-    description=description.strip()
+    if not isinstance(description, str):
+        raise ValueError("Description must be text")
+    description = description.strip()
     if len(description) > 255:
         raise ValueError("Description Can not Exceed 255 Characters")
     return description
 
 #Date validation
+def parse_expense_date(value):
+    """Return a Python date without Pandas timestamp range limits."""
+    if not isinstance(value, str):
+        raise ValueError("Date must be text")
+    return datetime.strptime(value.strip(), "%d-%m-%Y").date()
+
+
 def validate_date(date):
     try:
-        converted_date=datetime.strptime(
-            date.strip(),"%d-%m-%Y"
-        )
+        converted_date = parse_expense_date(date)
     except ValueError:
-        raise ValueError("Enetr a valid date (DD-MM-YYYY)")
+        raise ValueError("Enter a valid date (DD-MM-YYYY)")
     if converted_date.year <1000 :
         raise ValueError("Year must be 1000 or later")
     return converted_date.strftime("%d-%m-%Y")
-
-
-# Assign missing IDs
-def assign_missing_ids(expenses):
-
-
-
-    updated = False
-
-    for expense in expenses:
-
-        if not expense.id:
-
-            expense.id = str(uuid.uuid4())
-
-            updated = True
-
-    if updated:
-        save_csv(expenses)
-        save_json(expenses)
 
 
 # Create composite expense key

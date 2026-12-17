@@ -49,12 +49,12 @@ flowchart TD
     D --> O
 ```
 
-The database layer uses parameterized statements, commits, rollback and resource cleanup. SQL-based analytics reduce application-side aggregation. The local web filters currently load records and use Pandas.
+The database layer uses parameterized statements, commits, rollback and resource cleanup. SQL-based analytics reduce application-side aggregation. The local web filters currently load records and use Pandas. The CLI reloads the shared MySQL data on each relevant action so dashboard edits are reflected.
 
 ## Project structure
 
+```text
 FinTrack/
-│
 ├── backend/
 │   ├── __init__.py
 │   ├── analytics.py
@@ -65,44 +65,38 @@ FinTrack/
 │   ├── sql_analytics.py
 │   ├── storage.py
 │   └── utils.py
-│
 ├── tests/
 │   ├── __init__.py
 │   ├── test_analytics.py
+│   ├── test_budget.py
+│   ├── test_cli.py
 │   ├── test_database.py
+│   ├── test_migration.py
 │   ├── test_models.py
 │   ├── test_operations.py
+│   ├── test_storage.py
 │   └── test_utils.py
-│
 ├── scripts/
 │   ├── __init__.py
 │   └── migrate_data.py
-│
 ├── sql/
 │   ├── schema.sql
 │   └── test_schema.sql
-│
-├── data/
-│   ├── expense.csv
-│   ├── expense.json
-│   └── budget.json
-│
-├── .streamlit/
-│   └── config.toml
-│
+├── .github/workflows/tests.yml
+├── .streamlit/config.toml
 ├── app.py
 ├── main.py
-├── .env
 ├── .env.example
 ├── .gitignore
 ├── requirements.txt
 └── README.md
+```
 
-Local files such as `.env`, `expense.csv`, `expense.json` and `budget.json` are intentionally excluded from version control.
+Local files such as `.env` and the entire `data/` directory (`expense.csv`, `expense.json`, `budget.json` and migration backups) are intentionally excluded from version control. The application creates `data/` automatically.
 
 ## Local setup
 
-1. Install a supported Python version and MySQL Server 8.0 or later. Use the Python version compatible with the packages in your environment.
+1. Install Python 3.12 or 3.14 and MySQL Server 8.0.16 or later. The CI workflow targets both Python versions.
 2. Open the project folder in a terminal. Optionally create and activate a virtual environment (Windows PowerShell):
 
    ```powershell
@@ -117,9 +111,9 @@ Local files such as `.env`, `expense.csv`, `expense.json` and `budget.json` are 
    python -m pip install mysql-connector-python python-dotenv streamlit pandas plotly
    ```
 
-   Pin the actual installed versions in `requirements.txt` before sharing the repository.
+   The requirements specify supported major-version ranges; for an exact reproducible local environment, save a lock file from a verified working installation.
 
-3. In MySQL Workbench, execute `schema.sql` from an administrative connection. Create a dedicated local user (if it does not already exist) and grant only the required permissions. Replace the password placeholder privately before executing:
+3. In MySQL Workbench, execute `sql/schema.sql` from an administrative connection. Create a dedicated local user (if it does not already exist) and grant only the required permissions. Replace the password placeholder privately before executing:
 
    ```sql
    CREATE USER 'expense_user'@'localhost' IDENTIFIED BY 'REPLACE_WITH_STRONG_PASSWORD';
@@ -156,10 +150,10 @@ Local files such as `.env`, `expense.csv`, `expense.json` and `budget.json` are 
 
 ## Legacy data migration (optional)
 
-Back up existing CSV and JSON expense files. Confirm that source records have stable, saved IDs. The migration script prefers JSON when available and otherwise reads CSV. Existing database IDs are skipped rather than overwritten.
+Place legacy records in `data/expense.json` or `data/expense.csv` and back them up. Migration prefers JSON when available and otherwise CSV. Missing IDs are generated and saved to the selected source (with an automatic backup) before database writes; duplicate source IDs are rejected. Existing database IDs are skipped rather than overwritten. Do not reorder or change IDs between migration attempts.
 
 ```powershell
-python migrate_data.py
+python -m scripts.migrate_data
 ```
 
 Check the migration output and source/target records in MySQL before using the new database. The script commits individual inserts; a partially completed migration can be restarted if IDs are stable.
@@ -183,29 +177,29 @@ MoM growth is unavailable when the previous calendar month is missing or its tot
 For unit and mock tests (no database changes):
 
 ```powershell
-python -m unittest test_utils test_models test_analytics test_operations -v
+python -m unittest tests.test_utils tests.test_models tests.test_analytics tests.test_operations tests.test_storage tests.test_budget tests.test_migration tests.test_cli -v
 ```
 
-For actual database integration, execute `test_schema.sql` using an administrative connection. It creates a separate test database and grants access to the existing local expense user.
+For actual database integration, execute `sql/test_schema.sql` using an administrative connection. It creates a separate test database and grants access to the existing local expense user.
 
 ```powershell
-python -m unittest test_database -v
+python -m unittest tests.test_database -v
 ```
 
 The integration tests temporarily select the test database and clean up their generated records. Verify the complete suite locally:
 
 ```powershell
-python -m unittest test_utils test_models test_analytics test_operations test_database -v
+python -m unittest discover -s tests -v
 ```
 
-The planned suite contains 28 tests. The two database integration tests were observed to pass during development; the full suite and end-to-end Streamlit workflows should be rechecked before publication.
+The suite contains 46 tests: 43 unit/mock regression tests and three live MySQL integration tests. GitHub Actions is configured to run the full suite against a disposable MySQL service on Python 3.12 and 3.14. Local integration testing requires the isolated test schema and valid local database credentials. Test status must be confirmed from the actual run; the Streamlit workflows should also be checked manually.
 
 ## Limitations and future improvements
 
 - Designed for local, single-user use; no authentication or user-level isolation is implemented. Do not expose the current app publicly with real financial data.
 - Expenses are stored in MySQL; monthly budgets are stored in a local JSON file.
 - Amount editing is supported; editing other fields is a future improvement.
-- Input validation uses Decimal for precision checks, but the existing Python model and some analytics use floats; a consistent Decimal representation is a future improvement.
+- Money uses Decimal for validation, persistence and calculations. JSON stores exact decimal strings (older numeric files remain readable); the dashboard converts money to float only for numeric display/chart rendering. Local JSON budgets are written atomically but are not designed for concurrent multi-user writes.
 - Deployment requires a reachable database, secure credentials, access controls and a persistent budget storage strategy.
 - Future extensions: authentication, multi-user architecture, SQL-side filtering, receipt OCR and REST API.
 

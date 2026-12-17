@@ -1,4 +1,5 @@
 import unittest
+from decimal import Decimal
 
 from backend.models import Expense
 
@@ -53,7 +54,7 @@ class TestAnalytics(unittest.TestCase):
         self.assertEqual(stats["spending_range"], 900)
 
         self.assertAlmostEqual(
-            stats["average"], 666.67, places=2
+            stats["average"], Decimal("666.67"), places=2
         )
 
     def test_mom_growth(self):
@@ -63,8 +64,23 @@ class TestAnalytics(unittest.TestCase):
         self.assertEqual(len(results), 1)
 
         self.assertAlmostEqual(
-            results[0]["growth"], 50.0
+            results[0]["growth"], Decimal("50.0")
         )
+
+    def test_money_precision(self):
+        expenses = [
+            Expense("10-01-2026", "food", "", "0.10"),
+            Expense("10-01-2026", "food", "", "0.20")
+        ]
+        self.assertEqual(total_spending(expenses), Decimal("0.30"))
+        self.assertEqual(monthly_spending(expenses)["2026-01"], Decimal("0.30"))
+
+    def test_missing_previous_calendar_month(self):
+        expenses = [
+            Expense("01-01-2026", "food", "", 10),
+            Expense("01-03-2026", "food", "", 15)
+        ]
+        self.assertIsNone(mom_growth(expenses)[0]["growth"])
 
     def test_empty_expenses(self):
 
