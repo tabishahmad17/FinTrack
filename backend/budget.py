@@ -1,7 +1,8 @@
 from datetime import datetime
-from math import isfinite
+from decimal import Decimal
 
 from backend.storage import save_budget
+from backend.utils import validate_amount
 from backend.analytics import monthly_spending
 
 
@@ -15,18 +16,15 @@ def set_monthly_budget(budgets):
 
         month = converted_month.strftime("%Y-%m")
 
-        budget = float(input("Enter monthly budget: "))
+        budget = validate_amount(input("Enter monthly budget: "))
 
-        if not isfinite(budget) or budget <= 0:
-            raise ValueError("Budget must be a valid positive number")
-
-        budgets[month] = budget
-
-        save_budget(budgets)
+        updated_budgets = {**budgets, month: budget}
+        save_budget(updated_budgets)
+        budgets.update(updated_budgets)
 
         print("Monthly budget saved successfully")
 
-    except ValueError as e:
+    except (ValueError, OSError) as e:
         print(f"Invalid input: {e}")
 
 
@@ -50,13 +48,13 @@ def view_budget_report(expenses, budgets):
 
     budget = budgets[month]
 
-    if not isfinite(budget) or budget <= 0:
+    if not budget.is_finite() or budget <= 0:
         print("Invalid saved budget")
         return
 
     monthly_total = monthly_spending(expenses)
 
-    actual = monthly_total.get(month, 0)
+    actual = monthly_total.get(month, Decimal("0.00"))
 
     remaining = budget - actual
 

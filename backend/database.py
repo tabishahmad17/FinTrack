@@ -1,12 +1,13 @@
 import os
 from datetime import datetime
+from pathlib import Path
 
 import mysql.connector
 from dotenv import load_dotenv
 
 from backend.models import Expense
 
-load_dotenv()
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 
 def get_connection():
@@ -89,8 +90,8 @@ def load_expenses():
                 "id": row["id"],
                 "date": row["expense_date"].strftime("%d-%m-%Y"),
                 "category": row["category"],
-                "description": row["description"],
-                "amount": float(row["amount"])
+                "description": row["description"] or "",
+                "amount": row["amount"]
             })
 
             expenses.append(expense)

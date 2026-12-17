@@ -1,5 +1,7 @@
 import os
 import unittest
+from decimal import Decimal, ROUND_HALF_UP
+from uuid import uuid4
 
 from unittest.mock import patch
 from mysql.connector import IntegrityError
@@ -11,6 +13,15 @@ from backend.database import (
     load_expenses,
     update_expense,
     delete_expense
+)
+
+
+from backend.analytics import (
+    total_spending, monthly_spending, expense_statistics, mom_growth
+)
+from backend.sql_analytics import (
+    sql_total_spending, sql_category_spending, sql_monthly_spending,
+    sql_expense_statistics, sql_median_expense, sql_mom_growth
 )
 
 
@@ -89,6 +100,35 @@ class TestDatabase(unittest.TestCase):
         self.assertNotIn(
             self.expense.id, existing_ids
         )
+
+    def test_sql_analytics_matches_python(self):
+        category = f"ci-{uuid4().hex}"
+        for date, amount in [
+            ("10-01-2026", "0.10"), ("12-01-2026", "0.20"),
+            ("10-02-2026", "0.60")
+        ]:
+            expense = Expense(date, category, "SQL analytics test", amount)
+            self.addCleanup(delete_expense, expense.id)
+            insert_expense(expense)
+
+        expenses = load_expenses()
+        stats = expense_statistics(expenses)
+        self.assertEqual(sql_total_spending(), total_spending(expenses))
+        self.assertEqual(sql_category_spending()[category], Decimal("0.90"))
+        self.assertEqual(sql_monthly_spending(), monthly_spending(expenses))
+        self.assertEqual(sql_expense_statistics()["total_transactions"], stats["count"])
+        self.assertEqual(sql_median_expense(), stats["median"])
+
+        sql_results = sql_mom_growth()
+        python_results = mom_growth(expenses)
+        self.assertEqual(len(sql_results), len(python_results))
+        for actual, expected in zip(sql_results, python_results):
+            self.assertEqual(actual["current_month"], expected["current_month"])
+            self.assertEqual(actual["previous_month"], expected["previous_month"])
+            growth = expected["growth"]
+            if growth is not None:
+                growth = growth.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            self.assertEqual(actual["growth"], growth)
 
     def test_duplicate_primary_key(self):
 

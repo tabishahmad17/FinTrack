@@ -144,16 +144,6 @@ def main():
 
     print("Welcome to Expense Tracker: Spend Less enjoy bless")
 
-    try:
-        expenses = load_expenses()
-
-    except mysql.connector.Error as e:
-        print(f"Unable to load expenses: {e}")
-        raise SystemExit(1)
-
-    budgets = load_budget()
-
-
     while True:
 
         print("\n" + "=" * 42)
@@ -191,6 +181,16 @@ def main():
 
         except ValueError:
             print("Enter a valid number")
+            continue
+
+        # Read shared data again so changes from Streamlit are visible.
+        try:
+            if choice in (1, 2, 4, 5, 6, 12):
+                expenses = load_expenses()
+            if choice in (11, 12):
+                budgets = load_budget()
+        except (mysql.connector.Error, ValueError, OSError) as e:
+            print(f"Unable to load records: {e}")
             continue
 
         if choice == 1:
