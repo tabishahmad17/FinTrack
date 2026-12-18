@@ -3,3 +3,9 @@ python-dotenv>=1,<2
 streamlit>=1.45,<2
 pandas>=2.2,<4
 plotly>=6,<7
+argon2-cffi>=23.1
+email-validator>=2.0
+fastapi
+uvicorn
+requests
+certifi

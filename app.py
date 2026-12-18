@@ -1,3 +1,4 @@
+from frontend.api_store import APIStore
 from datetime import date
 from decimal import Decimal
 
@@ -308,7 +309,16 @@ def add_expense_page(store):
 
                     return
 
-            store.insert_expense(expense)
+            if isinstance(store, APIStore):
+
+                store.insert_expense(
+                  expense,
+                  allow_duplicate=allow_duplicate
+    )
+
+            else:
+
+                store.insert_expense(expense)
 
             st.success("Expense added successfully")
 
@@ -683,14 +693,21 @@ def budget_page(store):
 
             amount = validate_amount(budget_amount)
 
-            updated_budgets = {**budgets, month: amount}
-            store.save_budget(updated_budgets)
-            budgets = updated_budgets
+            if hasattr(store, "save_monthly_budget"):
 
+               store.save_monthly_budget(month, amount)
+               budgets = store.load_budget()
+
+            else:
+
+               updated_budgets = {**budgets, month: amount}
+               store.save_budget(updated_budgets)
+               budgets = updated_budgets
+            
             st.success("Monthly budget saved successfully")
-
+            
         except ValueError as e:
-
+    
             st.error(str(e))
 
         except OSError as e:
@@ -836,14 +853,14 @@ def advanced_analytics_page(store):
         st.info("No valid consecutive-month comparisons")
 
 
-def main(demo=False):
-    # Page configuration
+def main(demo=False, configure_page=True, store=None):
 
-    st.set_page_config(
-        page_title="FinTrack",
-        page_icon="💰",
-        layout="wide"
-    )
+    if configure_page:
+        st.set_page_config(
+            page_title="FinTrack",
+            page_icon="💰",
+            layout="wide"
+        )
     st.markdown("""
     <style>
 
@@ -893,7 +910,11 @@ def main(demo=False):
 
     st.sidebar.divider()
 
-    if demo:
+    if store is not None:
+
+       st.sidebar.caption("Personal Workspace")
+
+    elif demo:
         st.sidebar.caption("Portfolio demo • synthetic data")
         if "fintrack_demo_store" not in st.session_state:
             st.session_state["fintrack_demo_store"] = DemoStore()
