@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS user_budgets (
 
     PRIMARY KEY (user_id, budget_month),
 
-    FOREIGN KEY (user_id),
+    FOREIGN KEY (user_id)
         REFERENCES users(user_id)
 );
 
@@ -82,5 +82,5 @@ CREATE TABLE IF NOT EXISTS email_verifications (
     expires_at DATETIME NOT NULL,
 
     INDEX idx_verification_expiry (expires_at)
-    failed_attempts INT UNSIGNED NOT NULL DEFAULT 0,
+    failed_attempts INT UNSIGNED NOT NULL DEFAULT 0
 );
