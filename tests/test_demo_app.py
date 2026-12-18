@@ -10,6 +10,13 @@ class TestDemoApp(unittest.TestCase):
         entrypoint = Path(__file__).resolve().parent.parent / "demo_app.py"
         at = AppTest.from_file(str(entrypoint), default_timeout=30).run()
         self.assertFalse(at.exception, str(at.exception))
+
+        next(
+           el for el in at.button
+           if el.label == "Explore Demo"
+        ).click().run()
+
+        self.assertFalse(at.exception, str(at.exception))
         self.assertTrue(at.metric)
         pages = ("Add Expense", "View Expenses", "Edit Expense", "Delete Expense",
                  "Budget Management", "Advanced Analytics", "Dashboard")
