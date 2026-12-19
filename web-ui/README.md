@@ -4,11 +4,13 @@ A separate animated React/Vite frontend for the existing FinTrack API. This is a
 
 ## Preview
 
+The post-login dashboard uses a compact, light navigation layout with five summary metrics, chart range selection, recent transaction pagination, expense search, and a budget and category overview. Screenshots use fictional data and a mocked personal login, not a real account.
+
 ![Landing page](docs/landing.jpg)
 
-![Dashboard with fictional demo data](docs/dashboard.jpg)
+![Post-login dashboard, with simulated API response and fictional data](docs/dashboard.jpg)
 
-![Dark mode](docs/dark-dashboard.jpg)
+![Post-login dark mode, with fictional data](docs/dark-dashboard.jpg)
 
 <img src="docs/mobile.jpg" alt="Mobile dashboard" width="360">
 
