@@ -102,3 +102,12 @@
 .password-control input::-ms-reveal,.password-control input::-ms-clear{display:none}
 .password-toggle{position:absolute;top:50%;right:5px;transform:translateY(-50%);display:grid;place-items:center;width:38px;height:36px;border-radius:7px;background:transparent;color:var(--muted);transition:background .18s,color .18s}
 .password-toggle:hover{background:var(--primary-soft);color:var(--primary)}
+
+/* Keep budget selection and deletion as separate, accessible controls. */
+.budget-history-item{display:flex;align-items:stretch;gap:8px;min-width:0}
+.budget-history-item .history-row{flex:1;min-width:0;flex-wrap:wrap}
+.budget-history-item .history-row>div{min-width:0}
+.budget-delete-button{display:grid;place-items:center;flex:0 0 44px;min-height:44px;color:var(--danger);background:var(--surface-2);border:1px solid var(--line);border-radius:9px;transition:background .18s,border-color .18s}
+.budget-delete-button:hover:not(:disabled){border-color:var(--danger);background:color-mix(in srgb,var(--danger) 9%,var(--surface))}
+.budget-delete-button:focus-visible{outline:2px solid var(--danger);outline-offset:2px}
+.budget-delete-button:disabled{opacity:.5;cursor:not-allowed}

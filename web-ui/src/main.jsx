@@ -60,7 +60,56 @@ function Dashboard({data,go,open}){
  </aside>
  </div></>}
 function Transactions({data,open,initialSearch=''}){const [f,setF]=useState({search:initialSearch,category:'',start:'',end:'',min:'',max:''});const update=(key,value)=>setF(o=>({...o,[key]:value}));const invalidRange=f.min!==''&&f.max!==''&&Number(f.min)>Number(f.max)||f.start&&f.end&&f.start>f.end;const rows=useMemo(()=>invalidRange?[]:filteredExpenses(data.expenses,f),[data.expenses,f,invalidRange]);const cats=[...new Set(data.expenses.map(e=>e.category))].sort();return <><div className="metrics two"><Metric icon={ReceiptText} label="Matching transactions" value={rows.length} detail={'Of '+data.expenses.length+' records'}/><Metric icon={Wallet} label="Filtered spending" value={money(rows.reduce((n,e)=>n+cents(e.amount),0)/100)} detail="Current filtered view" index={1}/></div><Panel title="Expense history" subtitle="Search and filter transactions" extra={<Button variant="secondary" icon={Download} onClick={()=>exportCSV(rows)} disabled={!rows.length}>Export CSV</Button>}><div className="filters"><label className="search-input"><Search size={17}/><input aria-label="Search expenses" placeholder="Search expenses..." value={f.search} onChange={e=>update('search',e.target.value)}/></label><label>Category<select value={f.category} onChange={e=>update('category',e.target.value)}><option value="">All categories</option>{cats.map(c=><option key={c}>{c}</option>)}</select></label><label>From<input type="date" value={f.start} onChange={e=>update('start',e.target.value)}/></label><label>To<input type="date" value={f.end} onChange={e=>update('end',e.target.value)}/></label><label>Min amount<input type="number" min="0" step=".01" placeholder="₹0" value={f.min} onChange={e=>update('min',e.target.value)}/></label><label>Max amount<input type="number" min="0" step=".01" placeholder="Any" value={f.max} onChange={e=>update('max',e.target.value)}/></label></div>{invalidRange?<Alert message="Check the selected date or amount range."/>:<Table rows={rows} actions={open}/>}<div className="table-footer">{rows.length} matching expenses <button className="text-button" onClick={()=>setF({search:'',category:'',start:'',end:'',min:'',max:''})}>Clear filters</button></div></Panel></>}
-function Budgets({data,mutate}){const [month,setMonth]=useState(localDate().slice(0,7)),[amount,setAmount]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');async function save(e){e.preventDefault();setBusy(true);setError('');try{await mutate('budget',{month,amount:asAmount(amount)});setAmount('');}catch(e){setError(e.message)}finally{setBusy(false)}}return <div className="dashboard-grid budget-grid"><Panel title="Set a monthly budget" subtitle="Choose a month and spending limit"><form className="fields" onSubmit={save}><label>Budget month<input type="month" min="1000-01" max="9999-12" required value={month} onChange={e=>{setMonth(e.target.value);setAmount('')}}/></label><label>Amount (₹)<input inputMode="decimal" placeholder={data.budgets[month]||'22000.00'} required value={amount} onChange={e=>setAmount(e.target.value)}/></label><Alert message={error}/><Button disabled={busy} icon={busy?LoaderCircle:Wallet}>{busy?'Saving…':'Save budget'}</Button></form></Panel><Panel title="Budget report" subtitle={monthName(month)}><BudgetSummary budget={data.budgets[month]} spent={data.monthly[month]}/><div className="budget-mini"><div><small>Budget</small><b>{money(data.budgets[month])}</b></div><div><small>Spent</small><b>{money(data.monthly[month])}</b></div></div></Panel><Panel title="Budget history" subtitle="Previously configured monthly limits" className="full"><div className="history">{Object.entries(data.budgets).sort(([a],[b])=>b.localeCompare(a)).map(([m,v])=><button key={m} className="history-row" onClick={()=>{setMonth(m);setAmount('')}}><div><CalendarDays size={19}/><b>{monthName(m)}</b></div><span>{money(v)}</span><ArrowRight size={16}/></button>)}{!Object.keys(data.budgets).length&&<Empty text="No budget history yet."/>}</div></Panel></div>}
+function BudgetDeleteDialog({item,close,mutate}){
+ const ref=useRef(null);
+ const [busy,setBusy]=useState(false),[error,setError]=useState('');
+ useEffect(()=>{const dialog=ref.current;dialog.showModal();return ()=>dialog.close()},[]);
+ async function submit(e){
+  e.preventDefault();setBusy(true);setError('');
+  try{await mutate('deleteBudget',{month:item.month});close()}
+  catch(e){setError(e.message)}finally{setBusy(false)}
+ }
+ return <dialog ref={ref} className="dialog" aria-labelledby="budget-delete-title" onCancel={e=>{e.preventDefault();if(!busy)close()}}>
+  <motion.div initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} className="dialog-body">
+   <header><div><h2 id="budget-delete-title">Delete budget</h2><p>Remove this monthly spending limit? Your recorded expenses will not be deleted.</p></div><button type="button" className="icon-button" aria-label="Close dialog" onClick={close} disabled={busy}><X size={20}/></button></header>
+   <form className="fields" onSubmit={submit}>
+    <div className="selected-expense"><b>{monthName(item.month)}</b><span>{money(item.amount)}</span></div>
+    <Alert message={error}/>
+    <div className="dialog-actions"><Button type="button" variant="secondary" onClick={close} disabled={busy}>Cancel</Button><Button type="submit" variant="danger" disabled={busy} icon={busy?LoaderCircle:Trash2}>{busy?'Deleting…':'Delete budget'}</Button></div>
+   </form>
+  </motion.div>
+ </dialog>
+}
+function Budgets({data,mutate}){
+ const [month,setMonth]=useState(localDate().slice(0,7)),[amount,setAmount]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[pendingDelete,setPendingDelete]=useState(null);
+ async function save(e){
+  e.preventDefault();setBusy(true);setError('');
+  try{await mutate('budget',{month,amount:asAmount(amount)});setAmount('')}
+  catch(e){setError(e.message)}finally{setBusy(false)}
+ }
+ return <div className="dashboard-grid budget-grid">
+  <Panel title="Set a monthly budget" subtitle="Choose a month and spending limit">
+   <form className="fields" onSubmit={save}>
+    <label>Budget month<input type="month" min="1000-01" max="9999-12" required value={month} onChange={e=>{setMonth(e.target.value);setAmount('')}}/></label>
+    <label>Amount (₹)<input inputMode="decimal" placeholder={data.budgets[month]||'22000.00'} required value={amount} onChange={e=>setAmount(e.target.value)}/></label>
+    <Alert message={error}/><Button disabled={busy} icon={busy?LoaderCircle:Wallet}>{busy?'Saving…':'Save budget'}</Button>
+   </form>
+  </Panel>
+  <Panel title="Budget report" subtitle={monthName(month)}>
+   <BudgetSummary budget={data.budgets[month]} spent={data.monthly[month]}/>
+   <div className="budget-mini"><div><small>Budget</small><b>{money(data.budgets[month])}</b></div><div><small>Spent</small><b>{money(data.monthly[month])}</b></div></div>
+  </Panel>
+  <Panel title="Budget history" subtitle="Previously configured monthly limits" className="full">
+   <div className="history">{Object.entries(data.budgets).sort(([a],[b])=>b.localeCompare(a)).map(([m,v])=>
+    <div className="budget-history-item" key={m}>
+     <button type="button" className="history-row" onClick={()=>{setMonth(m);setAmount('')}}><div><CalendarDays size={19}/><b>{monthName(m)}</b></div><span>{money(v)}</span><ArrowRight size={16}/></button>
+     <button type="button" className="budget-delete-button" aria-label={'Delete budget for '+monthName(m)} title={'Delete budget for '+monthName(m)} disabled={busy} onClick={()=>setPendingDelete({month:m,amount:v})}><Trash2 size={17}/></button>
+    </div>
+   )}{!Object.keys(data.budgets).length&&<Empty text="No budget history yet."/>}</div>
+  </Panel>
+  {pendingDelete&&<BudgetDeleteDialog item={pendingDelete} mutate={mutate} close={()=>setPendingDelete(null)}/>}
+ </div>
+}
 function Analytics({data}){const s=data.stats,rows=data.growth.filter(r=>r.growth!==null).map(r=>({month:monthName(r.current_month),growth:Number(r.growth)}));return <><div className="metrics three"><Metric label="Median expense" value={money(data.median)} icon={Wallet} detail="Middle transaction amount"/><Metric label="Lowest expense" value={money(s.lowest_expense)} icon={ArrowDownRight} detail="Smallest single payment" index={1}/><Metric label="Spending range" value={money(s.spending_range)} icon={Layers} detail="Highest minus lowest" index={2}/></div><Panel title="Month-over-month growth" subtitle="Change in spending versus the previous calendar month">{rows.length?<div className="chart tall"><ResponsiveContainer width="100%" height="100%"><BarChart data={rows}><CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="3 5"/><XAxis dataKey="month" tick={{fill:'var(--muted)'}}/><YAxis tickFormatter={n=>n+'%'} tick={{fill:'var(--muted)'}}/><Tooltip formatter={v=>Number(v).toFixed(2)+'%'} contentStyle={{background:'var(--surface)',color:'var(--text)',border:'1px solid var(--line)'}}/><Bar dataKey="growth" name="Growth" radius={[5,5,5,5]}>{rows.map(r=><Cell key={r.month} fill={r.growth>=0?'#d8a64e':'#159779'}/>)}</Bar></BarChart></ResponsiveContainer></div>:<Empty text="At least two consecutive months of spending are needed."/>}<div className="table-scroll"><table><thead><tr><th>Previous month</th><th>Current month</th><th>Previous spending</th><th>Current spending</th><th>Growth</th></tr></thead><tbody>{data.growth.map(r=><tr key={r.current_month}><td>{monthName(r.previous_month)}</td><td>{monthName(r.current_month)}</td><td>{money(r.previous_spending)}</td><td>{money(r.current_spending)}</td><td>{r.growth===null?'—':Number(r.growth).toFixed(2)+'%'}</td></tr>)}</tbody></table></div></Panel><div className="dashboard-grid"><Panel title="Monthly expense history"><Trend monthly={data.monthly}/></Panel><Panel title="Category distribution"><Breakdown category={data.category}/></Panel></div></>}
 function ExpenseDialog({dialog,close,mutate,categories}) {
  const {kind,expense}=dialog;const ref=useRef(null);
@@ -122,6 +171,7 @@ function App(){
    if(kind==='edit')next={...current,expenses:current.expenses.map(e=>e.id===payload.id?{...e,amount:payload.amount}:e)};
    if(kind==='delete')next={...current,expenses:current.expenses.filter(e=>e.id!==payload.id)};
    if(kind==='budget'){if(!Object.hasOwn(current.budgets,payload.month)&&Object.keys(current.budgets).length>=120)throw new Error('Demo budget limit reached.');next={...current,budgets:{...current.budgets,[payload.month]:payload.amount}};}
+   if(kind==='deleteBudget'){if(!Object.hasOwn(current.budgets,payload.month))throw new Error('Budget not found.');const budgets={...current.budgets};delete budgets[payload.month];next={...current,budgets};}
    demoRef.current=next;setDemo(next);
   } else {
    const token=sessionRef.current?.token;if(!token)throw new Error('Sign in again.');
@@ -130,10 +180,11 @@ function App(){
     if(kind==='edit')await request('/expenses/'+encodeURIComponent(payload.id)+'/amount',{method:'PUT',token,body:{amount:payload.amount}});
     if(kind==='delete')await request('/expenses/'+encodeURIComponent(payload.id),{method:'DELETE',token});
     if(kind==='budget')await request('/budgets/'+encodeURIComponent(payload.month),{method:'PUT',token,body:{amount:payload.amount}});
+    if(kind==='deleteBudget')await request('/budgets/'+encodeURIComponent(payload.month),{method:'DELETE',token});
    }catch(e){if(e.status===401)expire();throw e}
    if(sessionRef.current?.token===token)await refresh(token);
   }
-  setToast(kind==='add'?'Expense added successfully':kind==='edit'?'Expense updated':kind==='delete'?'Expense deleted':'Monthly budget saved');
+  setToast(kind==='add'?'Expense added successfully':kind==='edit'?'Expense updated':kind==='delete'?'Expense deleted':kind==='deleteBudget'?'Monthly budget deleted':'Monthly budget saved');
  }
  const toggle=()=>setTheme(t=>t==='dark'?'light':'dark');
  return <MotionConfig reducedMotion="user"><div className="app-root">
