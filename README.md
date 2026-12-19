@@ -10,6 +10,18 @@ application built using Python, FastAPI, Streamlit and TiDB Cloud.
 - [FinTrack Web App](https://fintrack-tabish.streamlit.app/)
 - [REST API Documentation](https://fintrack-o2it.onrender.com/docs)
 
+## Application Screenshots
+
+Screenshots from the live public demo using fictional sample records, not personal workspace data.
+
+### Financial Overview
+
+![FinTrack financial overview dashboard](docs/images/financial-overview.jpg)
+
+### Monthly Budget Management
+
+![FinTrack monthly budget report](docs/images/monthly-budget.jpg)
+
 ## Core Features
 
 - Email OTP verification and user authentication
