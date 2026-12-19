@@ -47,7 +47,7 @@ The UI tests intercept API requests and use synthetic data; they do not contact 
 
 ## Vercel deployment
 
-The live React application is deployed as a separate Vercel project (`fintrack-web`). From this directory, use `npx vercel deploy --prod` after linking to that project. Automatic Git deployment is not yet enabled. If configuring it later, use the `main` branch and Root Directory `web-ui`, Vite framework, install command `npm ci`, build command `npm run build`, and output directory `dist`. The included `vercel.json` forwards API calls to the existing Render URL. No secrets are required in the web project.
+The live React application is deployed as a separate Vercel project (`fintrack-web`). The project is connected to GitHub with `main` as the production branch, and Root Directory `web-ui`. Vercel uses the Vite framework and `dist` build output. Push React changes to `main` to trigger a production deployment. The included `vercel.json` forwards API calls to the existing Render URL. No secrets are required in the web project.
 
 After deployment, verify the proxy via `/api/health` and `/api/ready`, then test the demo and personal workspace. Free hosting may have cold-start latency. The proxy configuration does not change FastAPI CORS or database access. If the backend URL changes, update the proxy target in the two frontend configuration files.
 

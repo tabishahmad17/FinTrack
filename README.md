@@ -229,7 +229,7 @@ migration utilities remain available.
 ## Limitations
 
 - Free cloud hosting may introduce cold-start delays; initial API requests can fail until the backend wakes up.
-- React frontend is currently deployed manually; Git-based automatic deployment is not yet configured.
+- React frontend is connected to GitHub for automatic deployment from the `main` branch.
 - Password recovery and receipt OCR are future improvements.
 - This application is a portfolio project, not a banking platform.
 
