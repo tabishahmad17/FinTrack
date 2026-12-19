@@ -111,3 +111,7 @@
 .budget-delete-button:hover:not(:disabled){border-color:var(--danger);background:color-mix(in srgb,var(--danger) 9%,var(--surface))}
 .budget-delete-button:focus-visible{outline:2px solid var(--danger);outline-offset:2px}
 .budget-delete-button:disabled{opacity:.5;cursor:not-allowed}
+.react-datepicker-wrapper,
+.react-datepicker__input-container {
+    width: 100%;
+}

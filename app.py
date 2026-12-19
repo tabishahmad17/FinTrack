@@ -254,11 +254,13 @@ def add_expense_page(store):
     st.title("Add Expense")
 
     with st.form("add_expense_form"):
-
+        
         expense_date = st.date_input(
-            "Expense Date", min_value=date(1000, 1, 1),
-            max_value=date(9999, 12, 31)
-        )
+        "Expense Date",
+        min_value=date(1000, 1, 1),
+        max_value=date(9999, 12, 31),
+        format="DD-MM-YYYY"
+)
 
         category = st.text_input("Category")
 

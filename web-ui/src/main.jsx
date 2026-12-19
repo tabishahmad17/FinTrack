@@ -1,3 +1,5 @@
+import DatePicker from 'react-datepicker';
+import 'react-datepicker/dist/react-datepicker.css';
 import React, {useState,useEffect,useMemo,useRef} from 'react';
 import {createRoot} from 'react-dom/client';
 import {motion,AnimatePresence,MotionConfig} from 'motion/react';
@@ -124,7 +126,16 @@ function ExpenseDialog({dialog,close,mutate,categories}) {
   close();
  }catch(e){setError(e.message)}finally{setBusy(false)}}
  return <dialog ref={ref} className="dialog" onCancel={e=>{e.preventDefault();if(!busy)close()}}><motion.div initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} className="dialog-body"><header><div><h2>{kind==='add'?'Add expense':kind==='edit'?'Edit expense amount':'Delete expense'}</h2><p>{kind==='add'?'Record a new transaction.':kind==='edit'?'Update the amount for this transaction.':'This action cannot be undone.'}</p></div><button className="icon-button" aria-label="Close dialog" onClick={close} disabled={busy}><X size={20}/></button></header><form className="fields" onSubmit={submit}>
- {kind==='add'&&<><label>Expense date<input type="date" required min="1000-01-01" max="9999-12-31" value={form.date} onChange={e=>change('date',e.target.value)}/></label><label>Category<input required list="categories" maxLength={100} placeholder="e.g. Food" value={form.category} onChange={e=>change('category',e.target.value)}/><datalist id="categories">{categories.map(c=><option key={c} value={c}/>)}</datalist></label><label>Description<textarea maxLength={255} rows="3" placeholder="What did you spend on?" value={form.description} onChange={e=>change('description',e.target.value)}/></label></>}
+ {kind==='add'&&<><label>Expense date<DatePicker
+    selected={form.date ? new Date(form.date + 'T12:00:00') : null}
+    onChange={date => change('date', date ? localDate(date) : '')}
+    dateFormat="dd-MM-yyyy"
+    placeholderText="DD-MM-YYYY"
+    minDate={new Date(1000, 0, 1)}
+    maxDate={new Date(9999, 11, 31)}
+    strictParsing
+    required
+/></label><label>Category<input required list="categories" maxLength={100} placeholder="e.g. Food" value={form.category} onChange={e=>change('category',e.target.value)}/><datalist id="categories">{categories.map(c=><option key={c} value={c}/>)}</datalist></label><label>Description<textarea maxLength={255} rows="3" placeholder="What did you spend on?" value={form.description} onChange={e=>change('description',e.target.value)}/></label></>}
  {expense&&<div className="selected-expense"><b>{expense.description||expense.category}</b><span>{expense.date} · {money(expense.amount)}</span></div>}
  {kind!=='delete'&&<label>Amount (₹)<input inputMode="decimal" placeholder="0.00" required value={form.amount} onChange={e=>change('amount',e.target.value)}/></label>}
  {kind==='add'&&<label className="checkbox"><input type="checkbox" checked={form.allow_duplicate} onChange={e=>change('allow_duplicate',e.target.checked)}/> Allow saving a possible duplicate</label>}
