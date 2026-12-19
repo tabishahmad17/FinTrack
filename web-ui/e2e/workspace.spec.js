@@ -28,7 +28,7 @@ test('authentication and personal workspace use existing API contract (mocked)',
   if(path in map)return respond(map[path]);return respond({detail:'Not found'},404);
  });
  await page.goto('/');await page.getByRole('button',{name:'Personal workspace'}).click();await page.getByRole('button',{name:'Create account',exact:true}).click();
- await page.getByLabel('Email address').fill('demo@example.com');await page.getByRole('button',{name:'Send verification code'}).click();await page.getByLabel('Verification code').fill('123456');await page.getByLabel('Password',{exact:true}).fill('test-password-123');await page.getByLabel('Confirm password').fill('test-password-123');await page.getByRole('button',{name:'Create account',exact:true}).last().click();
+ await page.getByLabel('Email address').fill('demo@example.com');await page.getByRole('button',{name:'Send verification code'}).click();await page.getByLabel('Verification code').fill('123456');await page.getByLabel('Password',{exact:true}).fill('test-password-123');await page.getByLabel('Confirm password',{exact:true}).fill('test-password-123');await page.getByRole('button',{name:'Create account',exact:true}).last().click();
  await page.getByText('Account created. Sign in using your new password.').waitFor();await page.getByLabel('Password',{exact:true}).fill('test-password-123');await page.getByRole('button',{name:'Sign in',exact:true}).last().click();
  await expect(page.getByRole('heading',{name:'Spending trend'})).toBeVisible();expect(calls).toContain('/analytics/growth');
  await page.getByLabel('Chart date range').selectOption('3');await expect(page.getByText('Selected months',{exact:true})).toBeVisible();
@@ -38,3 +38,17 @@ test('authentication and personal workspace use existing API contract (mocked)',
  await page.getByRole('button',{name:'Sign out'}).click();await expect(page.getByRole('button',{name:'Explore demo'})).toBeVisible();
 });
 test('mobile dashboard fits viewport and menu works',async({page})=>{await page.setViewportSize({width:390,height:844});await page.goto('/');await page.getByRole('button',{name:'Explore demo'}).click();await expect(page.getByRole('heading',{name:'Financial overview'})).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);await page.getByRole('button',{name:'Open navigation'}).click();await page.getByRole('button',{name:'Budgets',exact:true}).click();await expect(page.getByRole('heading',{name:'Set a monthly budget'})).toBeVisible();});
+
+test('password visibility toggles independently and resets across auth modes',async({page})=>{
+ await page.goto('/');await page.getByRole('button',{name:'Personal workspace'}).click();
+ const password=page.getByLabel('Password',{exact:true});
+ await password.fill('example-password');await expect(password).toHaveAttribute('type','password');
+ await page.getByRole('button',{name:'Show password',exact:true}).click();
+ await expect(password).toHaveAttribute('type','text');await expect(password).toHaveValue('example-password');
+ await page.getByRole('button',{name:'Hide password',exact:true}).click();await expect(password).toHaveAttribute('type','password');
+ await page.getByRole('button',{name:'Create account',exact:true}).click();
+ await password.fill('example-password');const confirm=page.getByLabel('Confirm password',{exact:true});await confirm.fill('example-password');
+ await page.getByRole('button',{name:'Show confirm password',exact:true}).click();await expect(confirm).toHaveAttribute('type','text');await expect(password).toHaveAttribute('type','password');
+ await page.getByRole('button',{name:'Show password',exact:true}).click();await expect(password).toHaveAttribute('type','text');
+ await page.getByRole('button',{name:'Sign in',exact:true}).click();await expect(password).toHaveAttribute('type','password');await expect(password).toHaveValue('');
+});

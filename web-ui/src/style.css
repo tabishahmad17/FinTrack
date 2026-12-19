@@ -94,3 +94,11 @@
 @media(max-width:1250px){.overview-layout{grid-template-columns:minmax(0,1fr) minmax(215px,.38fr)}.overview-charts{grid-template-columns:1fr}.overview-charts .legend{grid-template-columns:repeat(3,minmax(0,1fr))}.overview-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.workspace .metric strong{font-size:23px}.global-search{width:170px}}
 @media(max-width:1000px){.workspace{grid-template-columns:190px minmax(0,1fr)}.overview-layout{grid-template-columns:1fr}.overview-rail{grid-template-columns:repeat(2,minmax(0,1fr))}.overview-charts{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}.overview-charts .legend{grid-template-columns:repeat(2,minmax(0,1fr))}.global-search{display:none}.overview-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){.workspace .sidebar{width:244px}.workspace .topbar{height:64px;padding:0 10px}.top-title-copy strong{font-size:12px}.top-title-copy span{display:none}.top-avatar{display:none}.workspace .main-content{padding:14px 10px 24px}.workspace .page-heading h1{font-size:23px}.overview-layout,.overview-rail,.overview-charts{grid-template-columns:1fr;gap:11px}.overview-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.workspace .metric{padding:10px}.workspace .metric strong{font-size:20px}.workspace .metric-icon{height:27px;width:27px}.workspace .panel{padding:12px}.workspace .top-actions .btn{padding:7px 9px}.workspace .top-actions .icon-button{width:35px;height:35px}.overview-charts .chart{height:230px}.overview-charts .legend{grid-template-columns:repeat(2,minmax(0,1fr))}.top-title-copy{display:none}.workspace .topbar>div{gap:6px}}
+
+/* Password visibility controls: no form submission or change to the password value. */
+.password-field{display:grid;gap:6px;min-width:0}
+.password-control{position:relative;min-width:0}
+.password-control input{padding-right:50px}
+.password-control input::-ms-reveal,.password-control input::-ms-clear{display:none}
+.password-toggle{position:absolute;top:50%;right:5px;transform:translateY(-50%);display:grid;place-items:center;width:38px;height:36px;border-radius:7px;background:transparent;color:var(--muted);transition:background .18s,color .18s}
+.password-toggle:hover{background:var(--primary-soft);color:var(--primary)}
