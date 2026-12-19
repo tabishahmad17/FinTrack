@@ -664,6 +664,61 @@ def delete_expense_page(store):
             st.rerun()
 # Budget Management
 
+def budget_history(store, budgets):
+
+    st.subheader("Budget History")
+
+    if not budgets:
+        st.info("No budget history yet.")
+        return
+
+    target = st.selectbox(
+        "Select budget to delete",
+        sorted(budgets, reverse=True),
+        format_func=lambda month: f"{month} — ₹{budgets[month]:,.2f}",
+        key="budget_delete_month"
+    )
+
+    st.caption("Deleting a budget removes only its monthly limit. Recorded expenses are not deleted.")
+
+    with st.form(f"delete_budget_{target}", clear_on_submit=True):
+
+        confirm = st.checkbox(
+            f"I confirm that I want to delete the budget for {target}"
+        )
+
+        cancel_col, delete_col = st.columns(2)
+
+        with cancel_col:
+            st.form_submit_button("Cancel")
+
+        with delete_col:
+            submitted = st.form_submit_button("Delete Budget")
+
+    if not submitted:
+        return
+
+    if not confirm:
+        st.warning("Please confirm the budget deletion")
+        return
+
+    if hasattr(store, "delete_monthly_budget"):
+        affected_rows = store.delete_monthly_budget(target)
+    else:
+        # Demo and original local storage both save a complete budget mapping.
+        updated_budgets = dict(budgets)
+        del updated_budgets[target]
+        store.save_budget(updated_budgets)
+        affected_rows = 1
+
+    if affected_rows == 0:
+        st.warning("Budget not found. Refresh to see the latest budget history.")
+        return
+
+    st.session_state["notice"] = f"Budget for {target} deleted successfully"
+    st.rerun()
+
+
 def budget_page(store):
 
     st.title("Monthly Budget Management")
@@ -713,6 +768,10 @@ def budget_page(store):
         except OSError as e:
 
             st.error(f"Unable to save budget: {e}")
+
+    st.divider()
+
+    budget_history(store, budgets)
 
     st.divider()
 
@@ -980,3 +1039,4 @@ def main(demo=False, configure_page=True, store=None):
 
 if __name__ == "__main__":
     main()
+

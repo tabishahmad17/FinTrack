@@ -38,6 +38,33 @@ class TestDemoApp(unittest.TestCase):
         self.assertFalse(at.exception, str(at.exception))
         self.assertEqual(len(at.session_state["fintrack_demo_store"].load_expenses()), 32)
 
+    def test_budget_deletion_requires_confirmation_and_preserves_expenses(self):
+        entrypoint = Path(__file__).resolve().parent.parent / "demo_app.py"
+        at = AppTest.from_file(str(entrypoint), default_timeout=30).run()
+        next(el for el in at.button if el.label == "Explore Demo").click().run()
+        at.sidebar.radio[0].set_value("Budget Management").run()
+        store = at.session_state["fintrack_demo_store"]
+        before = store.load_budget()
+        expenses = [e.to_dict() for e in store.load_expenses()]
+        target = sorted(before)[0]
+        at.selectbox(key="budget_delete_month").set_value(target).run()
+        next(el for el in at.button if el.label == "Delete Budget").click().run()
+        self.assertEqual(store.load_budget(), before)
+        self.assertTrue(any("Please confirm" in el.value for el in at.warning))
+
+        next(el for el in at.checkbox if "delete the budget" in el.label).check()
+        next(el for el in at.button if el.label == "Cancel").click().run()
+        self.assertEqual(store.load_budget(), before)
+
+        next(el for el in at.checkbox if "delete the budget" in el.label).check()
+        next(el for el in at.button if el.label == "Delete Budget").click().run()
+        self.assertFalse(at.exception, str(at.exception))
+        self.assertEqual(store.load_budget(), {m: v for m, v in before.items() if m != target})
+        self.assertEqual([e.to_dict() for e in store.load_expenses()], expenses)
+        self.assertTrue(any("deleted successfully" in el.value for el in at.success))
+
+
 
 if __name__ == "__main__":
     unittest.main()
+

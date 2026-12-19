@@ -115,6 +115,25 @@ class APIStore:
         )
 
 
+    def delete_monthly_budget(self, month):
+
+        try:
+
+            self.request(
+                "DELETE",
+                f"/budgets/{month}"
+            )
+
+            return 1
+
+        except APIError as e:
+
+            if e.status_code == 404:
+                return 0
+
+            raise
+
+
     # Financial Analytics
 
     def expense_statistics(self):
