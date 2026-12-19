@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {demoSeed,calculateDemo,asAmount,validateExpense,matchesDuplicate,filteredExpenses} from '../src/data.js';
+test('demo contains 32 fictional records and four monthly budgets',()=>{const d=demoSeed(new Date(2026,11,19));assert.equal(d.expenses.length,32);assert.equal(Object.keys(d.budgets).length,4);const a=calculateDemo(d);assert.equal(a.stats.total_transactions,32);assert.equal(a.stats.total_spending,75890.04);assert.equal(a.monthly['2026-12'],18600.5);assert.equal(a.growth.length,3);});
+test('amount validation matches backend decimal constraints',()=>{assert.equal(asAmount('12.5'),'12.50');for(const v of ['0','-1','Infinity','1e2','1.123','10000000000']) assert.throws(()=>asAmount(v));});
+test('expense normalization and duplicates',()=>{let e=validateExpense({date:'2026-12-19',category:' Food ',description:' Lunch ',amount:'100.00',allow_duplicate:false});assert.equal(e.date,'19-12-2026');assert.equal(e.category,'food');assert.ok(matchesDuplicate([{...e,description:'lunch'}],e));});
+test('filters include date, category and amount',()=>{const {expenses}=demoSeed(new Date(2026,11,19));const result=filteredExpenses(expenses,{search:'groceries',category:'food',start:'2026-12-01',end:'2026-12-31',min:'1',max:'3000'});assert.equal(result.length,1);assert.equal(result[0].description,'Groceries');});
+test('empty demo has no undefined metrics or growth',()=>{const a=calculateDemo({expenses:[],budgets:{}});assert.equal(a.stats.total_spending,0);assert.equal(a.median,null);assert.equal(a.growth.length,0);});
