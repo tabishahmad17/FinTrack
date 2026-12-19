@@ -48,3 +48,18 @@ def load_user_budgets(user_id):
         row["budget_month"].strftime("%Y-%m"): row["amount"]
         for row in rows
     }
+def delete_user_budget(user_id, month):
+
+    budget_month = datetime.strptime(
+        month, "%Y-%m"
+    ).date()
+
+    query = """
+        DELETE FROM user_budgets
+        WHERE user_id = %s
+          AND budget_month = %s
+    """
+
+    values = (user_id, budget_month)
+
+    return execute_write(query, values)

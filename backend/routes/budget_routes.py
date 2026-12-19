@@ -8,9 +8,9 @@ from backend.routes.schemas import AmountInput
 
 from backend.workspace_budget import (
     save_user_budget,
-    load_user_budgets
+    load_user_budgets,
+    delete_user_budget
 )
-
 
 router = APIRouter(tags=["Budget Management"])
 
@@ -43,6 +43,37 @@ def save_budget_api(
             "message": "Budget saved successfully",
             "month": month,
             "amount": str(data.amount)
+        }
+
+    except ValueError as e:
+
+        raise HTTPException(
+            status_code=400,
+            detail=str(e)
+        )
+@router.delete("/budgets/{month}")
+def delete_budget_api(
+    month: str,
+    user=Depends(require_user)
+):
+
+    try:
+
+        affected_rows = delete_user_budget(
+            user["user_id"],
+            month
+        )
+
+        if affected_rows == 0:
+
+            raise HTTPException(
+                status_code=404,
+                detail="Budget not found"
+            )
+
+        return {
+            "message": "Budget deleted successfully",
+            "month": month
         }
 
     except ValueError as e:
