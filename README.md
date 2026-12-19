@@ -69,6 +69,7 @@ and user-specific queries to isolate personal records.
 - TLS database connections
 - Restricted application database permissions
 - Environment-based credential management
+- Automatic cleanup of expired sessions, OTP records and old rate-limit records
 
 ## Performance Optimization
 
@@ -77,6 +78,15 @@ and user-specific queries to isolate personal records.
 - Indexed database queries
 - Reduced redundant authentication requests
 - Modular backend architecture
+- SQL-based duplicate detection using `EXISTS` instead of loading all user expenses
+
+## API Monitoring & Reliability
+
+- [Health endpoint](https://fintrack-o2it.onrender.com/health) for backend availability
+- [Readiness endpoint](https://fintrack-o2it.onrender.com/ready) for database connectivity
+- Database cleanup at backend startup and every 24 hours while running
+- Version-pinned direct dependencies
+- Centralized API error handling and simplified frontend request exception handling
 
 ## Run Locally
 
@@ -113,7 +123,8 @@ migration utilities remain available.
 - Database integration testing
 - Streamlit smoke testing
 - Session validation and user isolation checks
-- Automated CI using Python 3.12 and 3.14
+- 51 existing automated tests passed locally
+- Automated CI passed using Python 3.12 and 3.14
 
 ## Limitations
 
