@@ -81,6 +81,7 @@ CREATE TABLE IF NOT EXISTS email_verifications (
 
     expires_at DATETIME NOT NULL,
 
+     failed_attempts INT UNSIGNED NOT NULL DEFAULT 0,
+
     INDEX idx_verification_expiry (expires_at)
-    failed_attempts INT UNSIGNED NOT NULL DEFAULT 0
 );

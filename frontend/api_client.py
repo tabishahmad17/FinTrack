@@ -48,11 +48,6 @@ def api_request(method, endpoint, token=None, payload=None):
         "Unable to connect to FinTrack API"
     )       from None
 
-    except requests.RequestException:
-
-        raise APIError(
-            "Unable to connect to FinTrack API"
-        ) from None
 
     try:
 

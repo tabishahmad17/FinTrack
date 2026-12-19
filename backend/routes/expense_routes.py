@@ -1,17 +1,18 @@
+
 from fastapi import APIRouter, HTTPException, Depends
 
 from backend.routes.auth_routes import require_user
 from backend.routes.schemas import AmountInput, ExpenseInput
 
 from backend.models import Expense
-from backend.utils import is_duplicate
 
 from backend.workspace_expenses import (
     insert_user_expense,
     load_user_expenses,
     update_user_expense,
     delete_user_expense,
-    execute_read
+    execute_read,
+    is_user_expense_duplicate
 )
 
 
@@ -44,11 +45,11 @@ def add_expense_api(
             data.amount
         )
 
-        expenses = load_user_expenses(user["user_id"])
+        if not data.allow_duplicate:
 
-        if is_duplicate(expense, expenses):
-
-            if not data.allow_duplicate:
+            if is_user_expense_duplicate(
+                user["user_id"], expense
+            ):
 
                 raise HTTPException(
                     status_code=409,

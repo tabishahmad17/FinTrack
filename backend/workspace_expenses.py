@@ -66,6 +66,32 @@ def execute_read(query, values):
 
         if connection is not None:
             connection.close()
+
+def is_user_expense_duplicate(user_id, expense):
+
+    query = """
+        SELECT EXISTS (
+            SELECT 1
+            FROM user_expenses
+            WHERE user_id = %s
+              AND expense_date = %s
+              AND LOWER(TRIM(category)) = %s
+              AND LOWER(TRIM(description)) = %s
+              AND amount = %s
+        ) AS is_duplicate
+    """
+
+    values = (
+        user_id,
+        parse_expense_date(validate_date(expense.date)),
+        validate_category(expense.category),
+        validate_description(expense.description).lower(),
+        validate_amount(expense.amount)
+    )
+
+    rows = execute_read(query, values)
+
+    return bool(rows[0]["is_duplicate"])
 def insert_user_expense(user_id, expense):
 
     query = """
