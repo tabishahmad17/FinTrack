@@ -1,5 +1,7 @@
 # FinTrack — Personal Expense & Budget Management System
 
+[![CI tests](https://github.com/tabishahmad17/FinTrack/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/tabishahmad17/FinTrack/actions/workflows/tests.yml)
+
 FinTrack is a cloud-based expense tracking and financial analytics
 application built using Python, FastAPI, Streamlit and TiDB Cloud.
 
@@ -58,6 +60,55 @@ flowchart TD
 
 The workspace uses relational tables, foreign keys, indexes
 and user-specific queries to isolate personal records.
+
+
+### Entity Relationship Diagram
+
+```mermaid
+erDiagram
+    users ||--o{ user_expenses : owns
+    users ||--o{ user_budgets : sets
+    users ||--o{ auth_sessions : has
+    users {
+        bigint user_id PK
+        varchar email UK
+        varchar password_hash
+        timestamp created_at
+    }
+    user_expenses {
+        varchar id PK
+        bigint user_id FK
+        date expense_date
+        varchar category
+        varchar description
+        decimal amount
+    }
+    user_budgets {
+        bigint user_id PK, FK
+        date budget_month PK
+        decimal amount
+    }
+    auth_sessions {
+        binary token_hash PK
+        bigint user_id FK
+        datetime created_at
+        datetime expires_at
+    }
+    auth_rate_limits {
+        binary bucket_key PK
+        bigint window_start PK
+        int attempts
+    }
+    email_verifications {
+        varchar email PK
+        binary token_hash
+        datetime created_at
+        datetime expires_at
+        int failed_attempts
+    }
+```
+
+Rate-limit and email-verification records are independent tables without foreign-key relationships in the workspace schema.
 
 ## Security Features
 
