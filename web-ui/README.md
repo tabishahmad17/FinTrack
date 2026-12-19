@@ -1,6 +1,8 @@
-# FinTrack Web — React frontend preview
+# FinTrack Web — React frontend
 
-A separate animated React/Vite frontend for the existing FinTrack API. This is an additive preview; the Streamlit application, Python backend, database schema, credentials and deployment settings are unchanged.
+A modern animated React/Vite frontend for the existing FinTrack API. The original Streamlit application and Python backend remain available.
+
+**[Open the live React application](https://fintrack-web-six-omega.vercel.app/)**
 
 ## Preview
 
@@ -43,10 +45,10 @@ The UI tests intercept API requests and use synthetic data; they do not contact 
 - Demo data uses browser memory and resets on reload. CSV exports protect against spreadsheet formula injection.
 - New frontend provides expense creation, amount editing, deletion confirmation, filters/export, budget management and analytics. The existing API remains the source of personal-workspace statistics.
 
-## Optional separate Vercel deployment
+## Vercel deployment
 
-Import the existing repository as a **new** Vercel project (do not replace the Streamlit app or modify the existing Vercel project). Choose the `frontend-redesign` branch, Root Directory `web-ui`, Vite framework, install command `npm ci`, build command `npm run build`, output directory `dist`. The included `vercel.json` forwards API calls to the existing Render URL. No secrets are required in the web project.
+The live React application is deployed as a separate Vercel project (`fintrack-web`). The project is connected to GitHub with `main` as the production branch, and Root Directory `web-ui`. Vercel uses the Vite framework and `dist` build output. Push React changes to `main` to trigger a production deployment. The included `vercel.json` forwards API calls to the existing Render URL. No secrets are required in the web project.
 
-Verify the deployed proxy returns `/api/health` and `/api/ready`, then sign in with an existing test account and test expense reads, writes and logout before replacing any production frontend. Free hosting may have cold-start latency. The proxy configuration does not change FastAPI CORS or database access. If the backend URL changes, update the proxy target in the two frontend configuration files.
+After deployment, verify the proxy via `/api/health` and `/api/ready`, then test the demo and personal workspace. Free hosting may have cold-start latency. The proxy configuration does not change FastAPI CORS or database access. If the backend URL changes, update the proxy target in the two frontend configuration files.
 
-This branch is a preview, not a production migration. Keep the original Streamlit application running.
+The React frontend and original Streamlit application are independent interfaces to the same API. Keep the original Streamlit application available.
